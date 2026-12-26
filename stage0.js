@@ -3,6 +3,7 @@ const { readFileSync } = require('node:fs');
 const src = readFileSync(0, 'utf-8') + '\0';
 
 let pos = 0;
+let labelCount = 0;
 let locals = [];
 
 function fail(msg) {
@@ -86,6 +87,7 @@ const forms = new Map([
   ['do', compileBody],
   ['var', compileVar],
   ['set', compileSet],
+  ['if', compileIf],
 ]);
 
 function compileArgs() {
@@ -132,6 +134,20 @@ function compileVar() {
   locals.push(name);
   if (locals.length > 60) fail('too many variables');
   access('str', name);
+}
+
+function compileIf() {
+  const end = labelCount++;
+  compile();
+  while (more()) {
+    const next = labelCount++;
+    emit(`    cbz x0, L${next}`);
+    compile();
+    emit(`    b L${end}`);
+    emit(`L${next}:`);
+    if (more()) compile();
+  }
+  emit(`L${end}:`);
 }
 
 emit('.globl _main');
