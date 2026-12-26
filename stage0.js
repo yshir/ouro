@@ -58,11 +58,18 @@ function compile() {
 function compileList() {
   expect('(');
   const name = readWord();
-  if (name !== '+') fail(`unknown name: ${name}`);
-  if (compileArgs() !== 2) fail('expected 2 arguments');
-  emit('    add x0, x0, x1');
+  if (forms.has(name)) forms.get(name)();
+  else fail(`unknown name: ${name}`);
   expect(')');
 }
+
+const forms = new Map([
+  ['+', () => operate(2, '    add x0, x0, x1')],
+  ['-', () => operate(2, '    sub x0, x0, x1')],
+  ['*', () => operate(2, '    mul x0, x0, x1')],
+  ['/', () => operate(2, '    sdiv x0, x0, x1')],
+  ['%', compileRemainder],
+]);
 
 function compileArgs() {
   let count = 0;
@@ -73,6 +80,16 @@ function compileArgs() {
   }
   for (let i = count - 1; i >= 0; i--) emit(`    ldr x${i}, [sp], #16`);
   return count;
+}
+
+function operate(count, instruction) {
+  if (compileArgs() !== count) fail(`expected ${count} arguments`);
+  emit(instruction);
+}
+
+function compileRemainder() {
+  operate(2, '    sdiv x2, x0, x1');
+  emit('    msub x0, x2, x1, x0');
 }
 
 emit('.globl _main');
