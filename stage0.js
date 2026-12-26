@@ -88,6 +88,7 @@ const forms = new Map([
   ['var', compileVar],
   ['set', compileSet],
   ['if', compileIf],
+  ['while', compileWhile],
 ]);
 
 function compileArgs() {
@@ -147,6 +148,17 @@ function compileIf() {
     emit(`L${next}:`);
     if (more()) compile();
   }
+  emit(`L${end}:`);
+}
+
+function compileWhile() {
+  const begin = labelCount++;
+  const end = labelCount++;
+  emit(`L${begin}:`);
+  compile();
+  emit(`    cbz x0, L${end}`);
+  compileBody();
+  emit(`    b L${begin}`);
   emit(`L${end}:`);
 }
 
