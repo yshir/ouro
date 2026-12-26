@@ -5,7 +5,8 @@ const src = readFileSync(0, 'utf-8') + '\0';
 let pos = 0;
 
 function fail(msg) {
-  console.error(msg);
+  const line = src.slice(0, pos).split('\n').length;
+  console.error(`line ${line}: ${msg}`);
   process.exit(1);
 }
 
@@ -33,6 +34,7 @@ function expect(c) {
 
 function more() {
   skipSpace();
+  if (src[pos] === '\0') fail('missing )');
   return src[pos] !== ')';
 }
 
