@@ -69,6 +69,12 @@ const forms = new Map([
   ['*', () => operate(2, '    mul x0, x0, x1')],
   ['/', () => operate(2, '    sdiv x0, x0, x1')],
   ['%', compileRemainder],
+  ['<', () => compare('lt')],
+  ['<=', () => compare('le')],
+  ['>', () => compare('gt')],
+  ['>=', () => compare('ge')],
+  ['==', () => compare('eq')],
+  ['!=', () => compare('ne')],
 ]);
 
 function compileArgs() {
@@ -85,6 +91,11 @@ function compileArgs() {
 function operate(count, instruction) {
   if (compileArgs() !== count) fail(`expected ${count} arguments`);
   emit(instruction);
+}
+
+function compare(condition) {
+  operate(2, '    cmp x0, x1');
+  emit(`    cset x0, ${condition}`);
 }
 
 function compileRemainder() {
