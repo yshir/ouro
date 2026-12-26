@@ -119,8 +119,8 @@ function compileRemainder() {
 }
 
 function compileCall(name) {
-  if (compileArgs() !== 0) fail('expected 0 arguments');
-  emit(`    bl "${name}"`);
+  const count = compileArgs();
+  emit(`    bl "${name}/${count}"`);
 }
 
 function access(instruction, name) {
@@ -172,10 +172,12 @@ function compileDef() {
   const name = readWord();
   locals = [];
   expect('(');
+  while (more()) locals.push(readWord());
   expect(')');
-  emit(`"${name}":`);
+  emit(`"${name}/${locals.length}":`);
   emit('    stp x29, x30, [sp, #-496]!');
   emit('    mov x29, sp');
+  for (let i = 0; i < locals.length; i++) emit(`    str x${i}, [x29, #${16 + 8 * i}]`);
   compileBody();
   emit('    ldp x29, x30, [sp], #496');
   emit('    ret');
@@ -192,7 +194,7 @@ function compileDecl() {
 emit('.globl _main');
 emit('.p2align 2');
 emit('_main:');
-emit('    b "main"');
+emit('    b "main/0"');
 skipSpace();
 while (src[pos] !== '\0') {
   compileDecl();

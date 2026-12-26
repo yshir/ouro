@@ -1,0 +1,8 @@
+(def power (a) (power a 2))
+
+(def power (a n)
+  (if (== n 0) 1
+      (* a (power a (- n 1)))))
+
+(def main ()
+  (+ (power 5) (power 2 7)))
