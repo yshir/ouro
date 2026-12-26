@@ -51,7 +51,7 @@ function emit(line) {
 function compile() {
   skipSpace();
   if (src[pos] === '(') compileList();
-  else if (isDigit(src[pos])) emit(`    mov x0, #${readWord()}`);
+  else if (isDigit(src[pos])) emit(`    ldr x0, =${readWord()}`);
   else fail(`unexpected ${readWord()}`);
 }
 
