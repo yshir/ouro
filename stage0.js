@@ -3,6 +3,7 @@ const { readFileSync } = require('node:fs');
 const src = readFileSync(0, 'utf-8') + '\0';
 
 let pos = 0;
+let locals = [];
 
 function fail(msg) {
   const line = src.slice(0, pos).split('\n').length;
@@ -54,7 +55,12 @@ function compile() {
   skipSpace();
   if (src[pos] === '(') compileList();
   else if (isDigit(src[pos])) emit(`    ldr x0, =${readWord()}`);
-  else fail(`unexpected ${readWord()}`);
+  else access('ldr', readWord());
+}
+
+function compileBody() {
+  compile();
+  while (more()) compile();
 }
 
 function compileList() {
@@ -77,6 +83,9 @@ const forms = new Map([
   ['>=', () => compare('ge')],
   ['==', () => compare('eq')],
   ['!=', () => compare('ne')],
+  ['do', compileBody],
+  ['var', compileVar],
+  ['set', compileSet],
 ]);
 
 function compileArgs() {
@@ -105,10 +114,33 @@ function compileRemainder() {
   emit('    msub x0, x2, x1, x0');
 }
 
+function access(instruction, name) {
+  const i = locals.lastIndexOf(name);
+  if (i < 0) fail(`undefined variable: ${name}`);
+  emit(`    ${instruction} x0, [x29, #${16 + 8 * i}]`);
+}
+
+function compileSet() {
+  const name = readWord();
+  compile();
+  access('str', name);
+}
+
+function compileVar() {
+  const name = readWord();
+  compile();
+  locals.push(name);
+  if (locals.length > 60) fail('too many variables');
+  access('str', name);
+}
+
 emit('.globl _main');
 emit('.p2align 2');
 emit('_main:');
+emit('    stp x29, x30, [sp, #-496]!');
+emit('    mov x29, sp');
 compile();
+emit('    ldp x29, x30, [sp], #496');
 emit('    ret');
 skipSpace();
 if (src[pos] !== '\0') fail('expected the end');
