@@ -68,7 +68,7 @@ function compileList() {
   expect('(');
   const name = readWord();
   if (forms.has(name)) forms.get(name)();
-  else fail(`unknown name: ${name}`);
+  else compileCall(name);
   expect(')');
 }
 
@@ -89,6 +89,7 @@ const forms = new Map([
   ['set', compileSet],
   ['if', compileIf],
   ['while', compileWhile],
+  ['def', () => fail('missing ) before this def')],
 ]);
 
 function compileArgs() {
@@ -115,6 +116,11 @@ function compare(condition) {
 function compileRemainder() {
   operate(2, '    sdiv x2, x0, x1');
   emit('    msub x0, x2, x1, x0');
+}
+
+function compileCall(name) {
+  if (compileArgs() !== 0) fail('expected 0 arguments');
+  emit(`    bl "${name}"`);
 }
 
 function access(instruction, name) {
@@ -162,13 +168,33 @@ function compileWhile() {
   emit(`L${end}:`);
 }
 
+function compileDef() {
+  const name = readWord();
+  locals = [];
+  expect('(');
+  expect(')');
+  emit(`"${name}":`);
+  emit('    stp x29, x30, [sp, #-496]!');
+  emit('    mov x29, sp');
+  compileBody();
+  emit('    ldp x29, x30, [sp], #496');
+  emit('    ret');
+}
+
+function compileDecl() {
+  expect('(');
+  const kind = readWord();
+  if (kind === 'def') compileDef();
+  else fail(`expected def, got ${kind}`);
+  expect(')');
+}
+
 emit('.globl _main');
 emit('.p2align 2');
 emit('_main:');
-emit('    stp x29, x30, [sp, #-496]!');
-emit('    mov x29, sp');
-compile();
-emit('    ldp x29, x30, [sp], #496');
-emit('    ret');
+emit('    b "main"');
 skipSpace();
-if (src[pos] !== '\0') fail('expected the end');
+while (src[pos] !== '\0') {
+  compileDecl();
+  skipSpace();
+}
