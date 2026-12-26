@@ -31,6 +31,11 @@ function expect(c) {
   pos++;
 }
 
+function more() {
+  skipSpace();
+  return src[pos] !== ')';
+}
+
 function readWord() {
   skipSpace();
   const start = pos;
@@ -54,11 +59,20 @@ function compileList() {
   expect('(');
   const name = readWord();
   if (name !== '+') fail(`unknown name: ${name}`);
-  compile();
-  emit('    mov x1, x0');
-  compile();
-  emit('    add x0, x1, x0');
+  if (compileArgs() !== 2) fail('expected 2 arguments');
+  emit('    add x0, x0, x1');
   expect(')');
+}
+
+function compileArgs() {
+  let count = 0;
+  while (more()) {
+    compile();
+    emit('    str x0, [sp, #-16]!'); // push
+    count++;
+  }
+  for (let i = count - 1; i >= 0; i--) emit(`    ldr x${i}, [sp], #16`);
+  return count;
 }
 
 emit('.globl _main');
