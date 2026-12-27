@@ -120,7 +120,8 @@ function compileRemainder() {
 
 function compileCall(name) {
   const count = compileArgs();
-  emit(`    bl "${name}/${count}"`);
+  if (name[0] === '_') emit(`    bl ${name}`);
+  else emit(`    bl "${name}/${count}"`);
 }
 
 function access(instruction, name) {
