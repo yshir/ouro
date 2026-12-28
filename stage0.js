@@ -5,6 +5,7 @@ const src = readFileSync(0, 'utf-8') + '\0';
 let pos = 0;
 let labelCount = 0;
 let locals = [];
+const globals = [];
 
 function fail(msg) {
   const line = src.slice(0, pos).split('\n').length;
@@ -131,8 +132,14 @@ function compileCall(name) {
 
 function access(instruction, name) {
   const i = locals.lastIndexOf(name);
-  if (i < 0) fail(`undefined variable: ${name}`);
-  emit(`    ${instruction} x0, [x29, #${16 + 8 * i}]`);
+  if (i >= 0) {
+    emit(`    ${instruction} x0, [x29, #${16 + 8 * i}]`);
+  } else if (globals.includes(name)) {
+    emit(`    adrp x1, "${name}"@PAGE`);
+    emit(`    ${instruction} x0, [x1, "${name}"@PAGEOFF]`);
+  } else {
+    fail(`undefined variable: ${name}`);
+  }
 }
 
 function compileSet() {
@@ -206,11 +213,22 @@ function compileDef() {
   emit('    ret');
 }
 
+function compileGlobal() {
+  const name = readWord();
+  globals.push(name);
+  emit('    .data');
+  emit('    .p2align 3');
+  emit(`"${name}":`);
+  emit(`    .quad ${readWord()}`);
+  emit('    .text');
+}
+
 function compileDecl() {
   expect('(');
   const kind = readWord();
   if (kind === 'def') compileDef();
-  else fail(`expected def, got ${kind}`);
+  else if (kind === 'global') compileGlobal();
+  else fail(`expected def or global, got ${kind}`);
   expect(')');
 }
 
