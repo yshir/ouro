@@ -95,6 +95,8 @@ const forms = new Map([
   ['load8', () => operate(2, '    ldrb w0, [x0, x1]')],
   ['store', () => operate(3, '    str x2, [x0, x1, lsl #3]')],
   ['store8', () => operate(3, '    strb w2, [x0, x1]')],
+  ['and', () => compileLogic('cbz')],
+  ['or', () => compileLogic('cbnz')],
   ['def', () => fail('missing ) before this def')],
 ]);
 
@@ -178,6 +180,16 @@ function compileWhile() {
   emit(`    cbz x0, L${end}`);
   compileBody();
   emit(`    b L${begin}`);
+  emit(`L${end}:`);
+}
+
+function compileLogic(branch) {
+  const end = labelCount++;
+  compile();
+  while (more()) {
+    emit(`    ${branch} x0, L${end}`);
+    compile();
+  }
   emit(`L${end}:`);
 }
 

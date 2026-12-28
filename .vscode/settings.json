@@ -7,6 +7,7 @@
   "cSpell.words": [
     "adrp",
     "asciz",
+    "cbnz",
     "cset",
     "cstring",
     "globl",
