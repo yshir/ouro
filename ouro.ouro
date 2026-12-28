@@ -1,0 +1,28 @@
+(global src 0)
+(global out 1)
+
+(def length (text)
+  (var n 0)
+  (while (load8 text n) (set n (+ n 1)))
+  n)
+
+(def read-all ()
+  (var size 4096)
+  (var text (_malloc size))
+  (var used 0)
+  (var got 0)
+  (while (> (set got (_read 0 (+ text used) (- size used))) 0)
+    (set used (+ used got))
+    (if (== used size)
+        (do
+          (set size (* size 2))
+          (set text (_realloc text size)))))
+  (store8 text used 0)
+  text)
+
+(def print (text) (_write out text (length text)))
+
+(def main ()
+  (set src (read-all))
+  (print src)
+  0)
