@@ -4,5 +4,19 @@
   "github.copilot.enable": {
     "*": false
   },
-  "cSpell.words": ["cset", "globl", "malloc", "msub", "ouro", "putchar", "sdiv"]
+  "cSpell.words": [
+    "adrp",
+    "asciz",
+    "cset",
+    "cstring",
+    "globl",
+    "ldrb",
+    "malloc",
+    "msub",
+    "ouro",
+    "PAGEOFF",
+    "putchar",
+    "sdiv",
+    "strb"
+  ]
 }

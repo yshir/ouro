@@ -21,7 +21,7 @@ function isDigit(c) {
 }
 
 function isDelimiter(c) {
-  return isSpace(c) || c === '(' || c === ')' || c === '\0';
+  return isSpace(c) || c === '(' || c === ')' || c === '"' || c === '\0';
 }
 
 function skipSpace() {
@@ -55,6 +55,7 @@ function emit(line) {
 function compile() {
   skipSpace();
   if (src[pos] === '(') compileList();
+  else if (src[pos] === '"') compileString();
   else if (isDigit(src[pos])) emit(`    ldr x0, =${readWord()}`);
   else access('ldr', readWord());
 }
@@ -90,7 +91,9 @@ const forms = new Map([
   ['if', compileIf],
   ['while', compileWhile],
   ['load', () => operate(2, '    ldr x0, [x0, x1, lsl #3]')],
+  ['load8', () => operate(2, '    ldrb w0, [x0, x1]')],
   ['store', () => operate(3, '    str x2, [x0, x1, lsl #3]')],
+  ['store8', () => operate(3, '    strb w2, [x0, x1]')],
   ['def', () => fail('missing ) before this def')],
 ]);
 
@@ -169,6 +172,23 @@ function compileWhile() {
   compileBody();
   emit(`    b L${begin}`);
   emit(`L${end}:`);
+}
+
+function compileString() {
+  const start = pos++;
+  while (src[pos] !== '"') {
+    if (src[pos] === '\\') pos++;
+    if (src[pos] === '\0') fail('missing "');
+    pos++;
+  }
+  pos++;
+  const label = labelCount++;
+  emit('    .cstring');
+  emit(`L${label}:`);
+  emit(`    .asciz ${src.slice(start, pos)}`);
+  emit('    .text');
+  emit(`    adrp x0, L${label}@PAGE`);
+  emit(`    add x0, x0, L${label}@PAGEOFF`);
 }
 
 function compileDef() {

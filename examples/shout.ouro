@@ -1,0 +1,22 @@
+(def length (text)
+  (var n 0)
+  (while (load8 text n) (set n (+ n 1)))
+  n)
+
+(def print (text)
+  (_write 1 text (length text)))
+
+(def shout (text)
+  (var copy (_malloc (+ (length text) 1)))
+  (var i 0)
+  (while (load8 text i)
+    (var c (load8 text i))
+    (if (>= c 97) (if (<= c 122) (set c (- c 32))))
+    (store8 copy i c)
+    (set i (+ i 1)))
+  (store8 copy i 0)
+  copy)
+
+(def main ()
+  (print (shout "it works!\n"))
+  0)

@@ -1,0 +1,12 @@
+(def length (text)
+  (var n 0)
+  (while (load8 text n) (set n (+ n 1)))
+  n)
+
+(def print (text)
+  (_write 1 text (length text)))
+
+(def main ()
+  (print "hello, ouro\n")
+  (print (+ "hello\n" 1))
+  0)
