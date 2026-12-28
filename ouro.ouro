@@ -1,10 +1,29 @@
 (global src 0)
+(global pos 0)
 (global out 1)
+
+(def not (x) (== x 0))
 
 (def length (text)
   (var n 0)
   (while (load8 text n) (set n (+ n 1)))
   n)
+
+(def same? (a b)
+  (var i 0)
+  (while (and (load8 a i) (== (load8 a i) (load8 b i)))
+    (set i (+ i 1)))
+  (== (load8 a i) (load8 b i)))
+
+(def slice (text start end)
+  (var size (- end start))
+  (var copy (_malloc (+ size 1)))
+  (var i 0)
+  (while (< i size)
+    (store8 copy i (load8 text (+ start i)))
+    (set i (+ i 1)))
+  (store8 copy size 0)
+  copy)
 
 (def read-all ()
   (var size 4096)
@@ -36,6 +55,58 @@
         (if (== (load8 text (+ i 1)) 'd') (print-number a) (print a))
         (print (+ text (+ i 2)) b 0))))
 
+(def fail (text) (fail text 0))
+(def fail (text a)
+  (var line 1)
+  (var i 0)
+  (while (< i pos)
+    (if (== (load8 src i) '\n') (set line (+ line 1)))
+    (set i (+ i 1)))
+  (set out 2)
+  (print "line %d: " line)
+  (print text a)
+  (print "\n")
+  (_exit 1))
+
+(def peek () (load8 src pos))
+
+(def step ()
+  (set pos (+ pos 1))
+  (load8 src (- pos 1)))
+
+(def space? (c)
+  (or (== c ' ') (== c '\n') (== c '\t')))
+
+(def digit? (c)
+  (and (<= '0' c) (<= c '9')))
+
+(def delimiter? (c)
+  (or (space? c) (== c '(') (== c ')') (== c '"') (== c ';') (== c 0)))
+
+(def skip-space ()
+  (while (or (space? (peek)) (== (peek) ';'))
+    (if (== (peek) ';') (skip-comment) (step))))
+
+(def skip-comment ()
+  (while (and (!= (peek) '\n') (!= (peek) 0)) (step)))
+
+(def expect (text)
+  (skip-space)
+  (if (!= (peek) (load8 text 0)) (fail "expected %s" text))
+  (step))
+
+(def more? ()
+  (skip-space)
+  (if (== (peek) 0) (fail "missing )"))
+  (!= (peek) ')'))
+
+(def read-word ()
+  (skip-space)
+  (var start pos)
+  (while (not (delimiter? (peek))) (step))
+  (if (== pos start) (fail "expected a word"))
+  (slice src start pos))
+
 (def emit (line) (emit line 0 0))
 (def emit (line a) (emit line a 0))
 (def emit (line a b)
@@ -43,8 +114,9 @@
   (print "\n"))
 
 (def main ()
-  (emit "    cset x0, %s" "lt")
-  (emit "    str x%d, [x29, #%d]" 3 40)
-  (emit "    bl \"%s/%d\"" "add" 2)
-  (emit "    ret")
+  (set src (read-all))
+  (expect "(")
+  (while (more?)
+    (emit "[%s]" (read-word)))
+  (expect ")")
   0)
