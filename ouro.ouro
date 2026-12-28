@@ -20,9 +20,31 @@
   (store8 text used 0)
   text)
 
+(def print-number (n)
+  (if (>= n 10) (print-number (/ n 10)))
+  (_write out (+ "0123456789" (% n 10)) 1))
+
+; replaces %d with a number and %s with a string, using a first and then b
 (def print (text) (_write out text (length text)))
+(def print (text a) (print text a 0))
+(def print (text a b)
+  (var i 0)
+  (while (and (load8 text i) (!= (load8 text i) '%')) (set i (+ i 1)))
+  (_write out text i)
+  (if (load8 text i)
+      (do
+        (if (== (load8 text (+ i 1)) 'd') (print-number a) (print a))
+        (print (+ text (+ i 2)) b 0))))
+
+(def emit (line) (emit line 0 0))
+(def emit (line a) (emit line a 0))
+(def emit (line a b)
+  (print line a b)
+  (print "\n"))
 
 (def main ()
-  (set src (read-all))
-  (print src)
+  (emit "    cset x0, %s" "lt")
+  (emit "    str x%d, [x29, #%d]" 3 40)
+  (emit "    bl \"%s/%d\"" "add" 2)
+  (emit "    ret")
   0)
