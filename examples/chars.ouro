@@ -1,0 +1,8 @@
+(def main ()
+  (_putchar '(')
+  (_putchar ';')    ; the literal does not start a comment
+  (_putchar '"')
+  (_putchar '\\')
+  (_putchar '\'')
+  (_putchar '\n')
+  0)

@@ -22,11 +22,18 @@ function isDigit(c) {
 }
 
 function isDelimiter(c) {
-  return isSpace(c) || c === '(' || c === ')' || c === '"' || c === '\0';
+  return isSpace(c) || c === '(' || c === ')' || c === '"' || c === ';' || c === '\0';
 }
 
 function skipSpace() {
-  while (isSpace(src[pos])) pos++;
+  while (isSpace(src[pos]) || src[pos] === ';') {
+    if (src[pos] === ';') skipComment();
+    pos++;
+  }
+}
+
+function skipComment() {
+  while (src[pos] !== '\n' && src[pos] !== '\0') pos++;
 }
 
 function expect(c) {
@@ -57,6 +64,7 @@ function compile() {
   skipSpace();
   if (src[pos] === '(') compileList();
   else if (src[pos] === '"') compileString();
+  else if (src[pos] === "'") compileChar();
   else if (isDigit(src[pos])) emit(`    ldr x0, =${readWord()}`);
   else access('ldr', readWord());
 }
@@ -208,6 +216,20 @@ function compileString() {
   emit('    .text');
   emit(`    adrp x0, L${label}@PAGE`);
   emit(`    add x0, x0, L${label}@PAGEOFF`);
+}
+
+function compileChar() {
+  pos++;
+  let c = src[pos++];
+  if (c === '\\') c = decodeEscape(src[pos++]);
+  if (src[pos++] !== "'") fail("missing '");
+  emit(`    ldr x0, =${c.charCodeAt(0)}`);
+}
+
+function decodeEscape(c) {
+  if (c === 'n') return '\n';
+  if (c === 't') return '\t';
+  return c;
 }
 
 function compileDef() {
