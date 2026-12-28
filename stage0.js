@@ -89,6 +89,8 @@ const forms = new Map([
   ['set', compileSet],
   ['if', compileIf],
   ['while', compileWhile],
+  ['load', () => operate(2, '    ldr x0, [x0, x1, lsl #3]')],
+  ['store', () => operate(3, '    str x2, [x0, x1, lsl #3]')],
   ['def', () => fail('missing ) before this def')],
 ]);
 
