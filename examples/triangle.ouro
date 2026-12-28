@@ -1,0 +1,25 @@
+(def dot? (n k)
+  (if (== k 0) 1
+    (> (% k 2) (% n 2)) 0
+    (dot? (/ n 2) (/ k 2))))
+
+(def spaces (count)
+  (while (> count 0)
+    (_putchar 32)
+    (set count (- count 1))))
+
+(def row (n)
+  (var k 0)
+  (while (<= k n)
+    (_putchar (if (dot? n k) 42 32))
+    (_putchar 32)
+    (set k (+ k 1)))
+  (_putchar 10))
+
+(def main ()
+  (var n 0)
+  (while (< n 16)
+    (spaces (- 15 n))
+    (row n)
+    (set n (+ n 1)))
+  0)
